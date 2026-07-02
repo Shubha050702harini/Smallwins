@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171B34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Savings">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Shubha's Savings Challenge</title>
+<style>
+  :root{
+    --navy: #171B34;
+    --navy-2: #21254A;
+    --card: #262B52;
+    --gold: #E8B94E;
+    --gold-dim: #8a713a;
+    --lav: #B7B4FF;
+    --text: #F3F1FF;
+    --text-dim: #A6A3C9;
+    --done: #6E7BD1;
+    --struck-bg: #1c1f3c;
+    --danger: #e26666;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0;
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    height:100%;
+    overscroll-behavior-y: contain;
+  }
+  #app{
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display:flex;
+    flex-direction:column;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  header{
+    padding: calc(18px + env(safe-area-inset-top)) 18px 14px;
+    text-align:center;
+  }
+  header h1{
+    font-size: 17px;
+    font-weight:700;
+    margin:0;
+    color: var(--gold);
+    letter-spacing:0.3px;
+  }
+  header p{
+    font-size:12px;
+    color: var(--text-dim);
+    margin: 4px 0 0;
+  }
+
+  main{ flex:1; padding: 0 16px 16px; }
+
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  .field{ margin-bottom:14px; }
+  .field label{ font-size:12.5px; color: var(--text-dim); display:block; margin-bottom:5px; }
+  .field input{
+    width:100%;
+    background: var(--navy-2);
+    border: 1px solid #3a3f6e;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px 12px;
+    font-size: 15px;
+    outline:none;
+  }
+  .field input:focus{ border-color: var(--gold-dim); }
+
+  .btn{
+    display:block;
+    width:100%;
+    border:none;
+    border-radius:10px;
+    padding: 13px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    text-align:center;
+  }
+  .btn-primary{ background: var(--gold); color:#241c05; }
+  .btn-primary:active{ transform: scale(0.98); }
+  .btn-ghost{
+    background:none;
+    color: var(--text-dim);
+    font-size:13px;
+    font-weight:500;
+    text-decoration:underline;
+    padding: 10px;
+  }
+
+  #setupNote{ font-size:12px; color: var(--text-dim); margin-top:8px; line-height:1.5; }
+
+  .card{
+    background: var(--card);
+    border-radius:14px;
+    padding: 16px;
+    margin-bottom:14px;
+  }
+
+  #challengeTitle{
+    font-size:16px;
+    font-weight:700;
+    margin: 0 0 10px;
+    color: var(--text);
+  }
+  #summaryTop{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  #savedAmt{ font-size:22px; font-weight:700; color: var(--gold); }
+  #targetAmt{ font-size:12.5px; color: var(--text-dim); }
+  #progressBar{ height:7px; border-radius:5px; background:#363a63; overflow:hidden; margin-bottom:8px; }
+  #progressFill{ height:100%; width:0%; background: linear-gradient(90deg, var(--lav), var(--gold)); border-radius:5px; transition: width 0.4s ease; }
+  #summaryBottom{ display:flex; justify-content:space-between; font-size:12px; color: var(--text-dim); }
+
+  #grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+    margin: 16px 0;
+  }
+  .env{
+    position:relative;
+    background: var(--navy-2);
+    border: 1px solid #3a3f6e;
+    border-radius: 10px;
+    padding: 13px 4px;
+    text-align:center;
+    font-size: 13.5px;
+    font-weight:700;
+    cursor:pointer;
+    color: var(--text);
+    min-height: 44px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .env:not(.struck):hover{ border-color: var(--gold-dim); }
+  .env.struck{ background: var(--struck-bg); color: var(--text-dim); border-color: #2c2f57; cursor: default; pointer-events: none; }
+  .env.struck::after{
+    content:''; position:absolute; left: 8%; right: 8%; top: 50%; height: 2px;
+    background: var(--done); transform: translateY(-1px) rotate(-8deg);
+  }
+
+  #doneScreen{ display:none; text-align:center; padding: 30px 10px 10px; }
+  #doneScreen .big{ font-size:19px; font-weight:700; color: var(--gold); margin-bottom:8px; line-height:1.4; }
+  #doneScreen .sub{ font-size:13.5px; color: var(--text-dim); margin-bottom:20px; line-height:1.5; }
+  #doneScreen .btn{ margin-bottom:10px; }
+
+  .statsRow{ display:flex; gap:10px; margin-bottom:16px; }
+  .statBox{ flex:1; background: var(--card); border-radius:12px; padding:14px; text-align:center; }
+  .statBox .num{ font-size:19px; font-weight:700; color: var(--gold); }
+  .statBox .lbl{ font-size:11.5px; color: var(--text-dim); margin-top:3px; }
+
+  .winCard{
+    background: var(--card);
+    border-radius:12px;
+    padding: 14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  .winCard .winTitle{ font-size:14.5px; font-weight:700; margin-bottom:4px; padding-right:24px; }
+  .winCard .winMeta{ font-size:12px; color: var(--text-dim); }
+  .winCard .delWin{
+    position:absolute; top:12px; right:12px;
+    background:none; border:none; color: var(--text-dim);
+    font-size:14px; cursor:pointer; padding:2px 4px;
+  }
+  .winCard .delWin:active{ color: var(--danger); }
+
+  #emptyWins{ text-align:center; color: var(--text-dim); font-size:13px; padding: 30px 10px; line-height:1.6; }
+
+  nav{
+    position: fixed;
+    bottom:0; left:0; right:0;
+    background: var(--navy-2);
+    border-top: 1px solid #363a63;
+    display:flex;
+    padding-bottom: env(safe-area-inset-bottom);
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  nav button{
+    flex:1;
+    background:none; border:none;
+    color: var(--text-dim);
+    font-size:12px;
+    padding: 12px 0 10px;
+    cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  nav button.active{ color: var(--gold); }
+  nav button .ic{ font-size:18px; }
+
+  #toast{
+    position: fixed;
+    padding: 12px 18px;
+    background: var(--gold);
+    color: #241c05;
+    font-size: 13.5px;
+    font-weight: 600;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    transform: translateY(6px);
+    z-index: 9999;
+    left: 5%; right: 5%;
+    line-height:1.4;
+    text-align:center;
+  }
+  #toast.show{ opacity: 1; transform: translateY(0); }
+
+  .spark{
+    position: fixed; font-size: 15px; pointer-events:none; z-index: 9998;
+    animation: sparkFly 0.9s ease-out forwards;
+  }
+  @keyframes sparkFly{
+    0%{ opacity:1; transform: translate(0,0) scale(0.6) rotate(0deg); }
+    100%{ opacity:0; transform: var(--fly) scale(1) rotate(180deg); }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <h1>✦ Savings challenge</h1>
+    <p id="headerSub">Small envelopes, real progress</p>
+    <p id="profileBar" style="display:none;font-size:11.5px;color:var(--text-dim);margin-top:6px;">
+      <span id="profileName"></span> · <span id="syncStatus">—</span> ·
+      <a href="#" id="switchProfile" style="color:var(--text-dim);">switch</a>
+    </p>
+  </header>
+
+  <main>
+    <div id="loginView" class="view active">
+      <div class="card" style="text-align:center;">
+        <p style="font-size:14px;color:var(--text-dim);margin-bottom:16px;">Who's this?</p>
+        <button class="btn btn-primary" id="loginShubha" style="margin-bottom:10px;">Shubha</button>
+        <button class="btn btn-primary" id="loginDhanush">Dhanush</button>
+      </div>
+    </div>
+
+    <div id="challengeView" class="view">
+
+      <div id="setupScreen">
+        <div class="field">
+          <label>What are you saving for?</label>
+          <input id="titleInput" type="text" placeholder="e.g. Goa trip fund" maxlength="60">
+        </div>
+        <div class="field">
+          <label>Total amount to save (₹)</label>
+          <input id="amountInput" type="number" min="5" step="5" placeholder="e.g. 10000">
+        </div>
+        <div class="field">
+          <label>Target days</label>
+          <input id="daysInput" type="number" min="1" placeholder="e.g. 60">
+        </div>
+        <button id="genBtn" class="btn btn-primary">Generate my envelopes</button>
+        <div id="setupNote"></div>
+      </div>
+
+      <div id="challengeScreen" style="display:none;">
+        <div class="card">
+          <div id="challengeTitle"></div>
+          <div id="summaryTop">
+            <span id="savedAmt">₹0</span>
+            <span id="targetAmt">of ₹0</span>
+          </div>
+          <div id="progressBar"><div id="progressFill"></div></div>
+          <div id="summaryBottom">
+            <span id="countText">0 / 0 saved</span>
+            <span id="daysText"></span>
+          </div>
+        </div>
+
+        <div id="grid"></div>
+
+        <button id="withdrawBtn" class="btn btn-ghost">I withdrew money — add it back</button>
+        <button id="cancelBtn" class="btn btn-ghost">Cancel this challenge</button>
+      </div>
+
+      <div id="doneScreen">
+        <div class="big">🎉 Every envelope struck off.</div>
+        <div class="sub" id="doneSub">You actually did this, Shubha.</div>
+        <button id="viewWinBtn" class="btn btn-primary">See it on your wins dashboard</button>
+        <button id="startAgainBtn" class="btn btn-ghost">Start a new challenge</button>
+      </div>
+    </div>
+
+    <div id="winsView" class="view">
+      <div class="statsRow">
+        <div class="statBox">
+          <div class="num" id="statTotalSaved">₹0</div>
+          <div class="lbl">total saved</div>
+        </div>
+        <div class="statBox">
+          <div class="num" id="statCount">0</div>
+          <div class="lbl">wins</div>
+        </div>
+      </div>
+      <div id="winsList"></div>
+      <div id="emptyWins">No milestones yet.<br>Finish a challenge and it'll show up here.</div>
+    </div>
+  </main>
+
+  <nav>
+    <button id="navChallenge" class="active">
+      <span class="ic">✦</span>
+      <span>Challenge</span>
+    </button>
+    <button id="navWins">
+      <span class="ic">🏆</span>
+      <span>Wins</span>
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  // Paste your Apps Script Web App URL here (see apps-script-backend.gs for setup)
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXJK4CLbdXK90iCAvh3mi0kDXlQGmpaWhmKE2GDFEmFl5Xtphpw53FeX7fjZO8ZP7S/exec';
+
+  const STATE_KEY = 'shubha-savings-state-v3';
+  const PROFILE_KEY = 'shubha-savings-profile';
+  const DENOMS = [1000,500,200,100,50,20,10,5];
+
+  let currentUser = null;
+  let lastLocalWriteAt = 0;
+
+  const openers = [
+    "{name},", "Hey you,", "Look at that,", "Yesss,", "Okay wow,",
+    "That's the spirit,", "Small flex:", "Quick note:", "Future you called:",
+    "Real talk,", "No cap,", "Plot twist:", "Update:", "Breaking news:",
+    "Fun fact:", "Reminder:", "PS.", "Also,"
+  ];
+  const middles = [
+    "you just tucked away {amt}.", "{amt} is officially saved.",
+    "{amt} down, and it wasn't even hard.", "you didn't skip today.",
+    "the piggy bank just got heavier by {amt}.", "that's discipline, not luck.",
+    "consistency looks good on you.", "you're stacking wins quietly.",
+    "nobody's watching but you still showed up.", "that's one less excuse to make later.",
+    "your goal just got a little closer.", "you kept a promise to yourself.",
+    "the streak lives another day.", "that {amt} wasn't spent, it was saved.",
+    "small moves, big outcome.", "you're building something real here.",
+    "that click felt good, didn't it?", "you're proving you can do hard things."
+  ];
+  const closers = [
+    "Keep going.", "One envelope at a time.", "This adds up faster than you think.",
+    "You've got this.", "Onward.", "Same time tomorrow?", "That's the whole game.",
+    "Print this moment.", "Screenshot-worthy.", "", "", ""
+  ];
+
+  function fmt(n){ return '₹' + n.toLocaleString('en-IN'); }
+
+  function randomMessage(amount){
+    const o = openers[Math.floor(Math.random()*openers.length)].replace('{name}', currentUser || 'Hey');
+    let m = middles[Math.floor(Math.random()*middles.length)].replace('{amt}', fmt(amount));
+    const c = closers[Math.floor(Math.random()*closers.length)];
+    return [o, m, c].filter(Boolean).join(' ');
+  }
+
+  function generateEnvelopes(target){
+    let remaining = target;
+    const result = [];
+    while(remaining > 0){
+      const candidates = DENOMS.filter(v => v <= remaining);
+      if(candidates.length === 0) break;
+      const pick = candidates[Math.floor(Math.random()*candidates.length)];
+      result.push(pick);
+      remaining -= pick;
+    }
+    for(let i=result.length-1; i>0; i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
+  }
+
+  let state = { current: null, wins: [] };
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STATE_KEY);
+      if(raw) state = JSON.parse(raw);
+    }catch(e){}
+  }
+  function saveState(){
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    lastLocalWriteAt = Date.now();
+    pushRemoteState();
+  }
+
+  function setSyncStatus(text){
+    const el = document.getElementById('syncStatus');
+    if(el) el.textContent = text;
+  }
+
+  function syncConfigured(){
+    return SCRIPT_URL && SCRIPT_URL.indexOf('PASTE_YOUR') === -1;
+  }
+
+  async function fetchRemoteState(){
+    if(!syncConfigured()) { setSyncStatus('not connected'); return; }
+    setSyncStatus('syncing…');
+    try{
+      const res = await fetch(SCRIPT_URL, { cache: 'no-store' });
+      const data = await res.json();
+      if(data && (data.wins !== undefined)){
+        state = data;
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      }
+      setSyncStatus('synced');
+    }catch(e){
+      setSyncStatus('offline (this phone only)');
+    }
+  }
+
+  async function pushRemoteState(){
+    if(!syncConfigured()) { setSyncStatus('not connected'); return; }
+    try{
+      state.updatedAt = new Date().toISOString();
+      state.updatedBy = currentUser;
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(state)
+      });
+      setSyncStatus('synced');
+    }catch(e){
+      setSyncStatus('offline (saved on this phone only)');
+    }
+  }
+
+  function startPolling(){
+    setInterval(async () => {
+      if(Date.now() - lastLocalWriteAt < 6000) return; // avoid clobbering a just-made local change
+      await fetchRemoteState();
+      renderChallenge();
+      if(winsView.classList.contains('active')) renderWins();
+    }, 15000);
+  }
+
+  const setupScreen = document.getElementById('setupScreen');
+  const challengeScreen = document.getElementById('challengeScreen');
+  const doneScreen = document.getElementById('doneScreen');
+  const gridEl = document.getElementById('grid');
+  const setupNote = document.getElementById('setupNote');
+
+  function renderChallenge(){
+    if(!state.current){
+      setupScreen.style.display = 'block';
+      challengeScreen.style.display = 'none';
+      doneScreen.style.display = 'none';
+      return;
+    }
+    const c = state.current;
+    let savedTotal = 0, savedCount = 0;
+    c.envelopes.forEach(e => { if(e.struck){ savedTotal += e.amount; savedCount++; } });
+    const allDone = savedCount === c.envelopes.length;
+
+    if(allDone){
+      setupScreen.style.display = 'none';
+      challengeScreen.style.display = 'none';
+      doneScreen.style.display = 'block';
+      document.getElementById('doneSub').textContent =
+        '"' + c.title + '" — ' + fmt(c.target) + ' saved. That\'s a real milestone.';
+      return;
+    }
+
+    setupScreen.style.display = 'none';
+    challengeScreen.style.display = 'block';
+    doneScreen.style.display = 'none';
+
+    document.getElementById('challengeTitle').textContent = c.title;
+    document.getElementById('savedAmt').textContent = fmt(savedTotal);
+    document.getElementById('targetAmt').textContent = 'of ' + fmt(c.target);
+    document.getElementById('countText').textContent = savedCount + ' / ' + c.envelopes.length + ' saved';
+    document.getElementById('daysText').textContent = c.days ? ('target: ' + c.days + ' days') : '';
+    document.getElementById('progressFill').style.width = c.envelopes.length
+      ? ((savedCount/c.envelopes.length)*100) + '%' : '0%';
+
+    const withdrawBtn = document.getElementById('withdrawBtn');
+    withdrawBtn.style.display = c.resetUsed ? 'none' : 'block';
+
+    gridEl.innerHTML = '';
+    c.envelopes.forEach((env, idx) => {
+      const div = document.createElement('div');
+      div.className = 'env' + (env.struck ? ' struck' : '');
+      div.textContent = fmt(env.amount);
+      div.addEventListener('click', (e) => toggleEnvelope(idx, e));
+      gridEl.appendChild(div);
+    });
+  }
+
+  function toggleEnvelope(idx, evt){
+    const env = state.current.envelopes[idx];
+    if(env.struck) return; // locked once struck, no accidental undo
+    env.struck = true;
+    saveState();
+    celebrate(evt, env.amount);
+    const allDone = state.current.envelopes.every(e => e.struck);
+    if(allDone){
+      setTimeout(() => completeChallenge(), 450);
+      return;
+    }
+    renderChallenge();
+  }
+
+  function completeChallenge(){
+    const c = state.current;
+    state.wins.unshift({
+      id: Date.now() + '-' + Math.random().toString(36).slice(2,7),
+      title: c.title,
+      amount: c.target,
+      days: c.days,
+      completedOn: new Date().toISOString()
+    });
+    state.current = null;
+    saveState();
+    renderChallenge();
+    renderWins();
+  }
+
+  document.getElementById('genBtn').addEventListener('click', () => {
+    const title = document.getElementById('titleInput').value.trim() || 'My savings goal';
+    let amt = parseInt(document.getElementById('amountInput').value, 10);
+    const days = parseInt(document.getElementById('daysInput').value, 10) || null;
+
+    if(!amt || amt < 5){
+      setupNote.textContent = 'Enter an amount of at least ₹5.';
+      return;
+    }
+    const rounded = Math.round(amt / 5) * 5;
+    const envelopes = generateEnvelopes(rounded).map(a => ({ amount: a, struck: false }));
+
+    state.current = { title, target: rounded, days, envelopes, resetUsed: false, startedOn: new Date().toISOString() };
+    saveState();
+    setupNote.textContent = '';
+    renderChallenge();
+  });
+
+  document.getElementById('withdrawBtn').addEventListener('click', () => {
+    if(!state.current || state.current.resetUsed) return;
+
+    const input = prompt('How much did you withdraw from savings? (₹)\nThis will add new envelopes for that amount so you save it again.');
+    if(input === null) return; // cancelled
+
+    const amt = parseInt(input, 10);
+    if(!amt || amt <= 0){
+      alert('Enter a valid amount greater than ₹0.');
+      return;
+    }
+
+    const rounded = Math.round(amt / 5) * 5;
+    const newEnvelopes = generateEnvelopes(rounded).map(a => ({ amount: a, struck: false }));
+
+    state.current.envelopes = state.current.envelopes.concat(newEnvelopes);
+    state.current.target += rounded;
+    state.current.resetUsed = true;
+    saveState();
+    renderChallenge();
+
+    alert('Got it — added ' + fmt(rounded) + ' back as new envelopes.\nYour new target is ' + fmt(state.current.target) + '.\n\nThis can only be used once per challenge.');
+  });
+
+  document.getElementById('cancelBtn').addEventListener('click', () => {
+    if(!confirm('Cancel this challenge? Your progress on it will be lost.')) return;
+    state.current = null;
+    saveState();
+    document.getElementById('titleInput').value = '';
+    document.getElementById('amountInput').value = '';
+    document.getElementById('daysInput').value = '';
+    renderChallenge();
+  });
+
+  document.getElementById('startAgainBtn').addEventListener('click', () => {
+    document.getElementById('titleInput').value = '';
+    document.getElementById('amountInput').value = '';
+    document.getElementById('daysInput').value = '';
+    renderChallenge();
+  });
+
+  document.getElementById('viewWinBtn').addEventListener('click', () => {
+    switchView('wins');
+  });
+
+  function renderWins(){
+    const listEl = document.getElementById('winsList');
+    const emptyEl = document.getElementById('emptyWins');
+    listEl.innerHTML = '';
+
+    if(state.wins.length === 0){
+      emptyEl.style.display = 'block';
+    } else {
+      emptyEl.style.display = 'none';
+    }
+
+    let totalSaved = 0;
+    state.wins.forEach(w => {
+      totalSaved += w.amount;
+      const div = document.createElement('div');
+      div.className = 'winCard';
+      const date = new Date(w.completedOn);
+      const dateStr = date.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+      div.innerHTML =
+        '<button class="delWin" title="Remove">✕</button>' +
+        '<div class="winTitle">' + escapeHtml(w.title) + '</div>' +
+        '<div class="winMeta">' + fmt(w.amount) + (w.days ? (' · ' + w.days + ' day target') : '') + ' · completed ' + dateStr + '</div>';
+      div.querySelector('.delWin').addEventListener('click', () => deleteWin(w.id));
+      listEl.appendChild(div);
+    });
+
+    document.getElementById('statTotalSaved').textContent = fmt(totalSaved);
+    document.getElementById('statCount').textContent = state.wins.length;
+  }
+
+  function deleteWin(id){
+    if(!confirm('Remove this milestone from your dashboard?')) return;
+    state.wins = state.wins.filter(w => w.id !== id);
+    saveState();
+    renderWins();
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function celebrate(evt, amount){
+    const msg = randomMessage(amount);
+    const toast = document.getElementById('toast');
+    let y = 100;
+    if(evt && evt.clientY){ y = evt.clientY; }
+    toast.textContent = msg;
+    toast.style.top = Math.max(y - 60, 10) + 'px';
+    toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 2400);
+
+    let x = window.innerWidth/2, sy = y;
+    if(evt && evt.clientX){ x = evt.clientX; }
+    const sparkChars = ['✦','✧','⋆','✨','·'];
+    for(let i=0; i<7; i++){
+      const s = document.createElement('div');
+      s.className = 'spark';
+      s.textContent = sparkChars[Math.floor(Math.random()*sparkChars.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 35 + Math.random()*45;
+      s.style.setProperty('--fly', 'translate(' + Math.cos(angle)*dist + 'px,' + Math.sin(angle)*dist + 'px)');
+      s.style.left = x + 'px';
+      s.style.top = sy + 'px';
+      s.style.color = ['#E8B94E','#B7B4FF','#F3F1FF'][i % 3];
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 950);
+    }
+  }
+
+  const navChallenge = document.getElementById('navChallenge');
+  const navWins = document.getElementById('navWins');
+  const challengeView = document.getElementById('challengeView');
+  const winsView = document.getElementById('winsView');
+
+  function switchView(name){
+    if(name === 'challenge'){
+      challengeView.classList.add('active');
+      winsView.classList.remove('active');
+      navChallenge.classList.add('active');
+      navWins.classList.remove('active');
+    } else {
+      winsView.classList.add('active');
+      challengeView.classList.remove('active');
+      navWins.classList.add('active');
+      navChallenge.classList.remove('active');
+      renderWins();
+    }
+  }
+  navChallenge.addEventListener('click', () => switchView('challenge'));
+  navWins.addEventListener('click', () => switchView('wins'));
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  const loginView = document.getElementById('loginView');
+  const profileBar = document.getElementById('profileBar');
+  const navEl = document.querySelector('nav');
+
+  function enterApp(){
+    profileBar.style.display = 'block';
+    document.getElementById('profileName').textContent = currentUser;
+    loginView.classList.remove('active');
+    navEl.style.display = 'flex';
+    switchView('challenge');
+    loadState();
+    renderChallenge();
+    renderWins();
+    fetchRemoteState().then(() => { renderChallenge(); renderWins(); });
+    startPolling();
+  }
+
+  function showLogin(){
+    navEl.style.display = 'none';
+    profileBar.style.display = 'none';
+    challengeView.classList.remove('active');
+    winsView.classList.remove('active');
+    loginView.classList.add('active');
+  }
+
+  document.getElementById('loginShubha').addEventListener('click', () => {
+    currentUser = 'Shubha';
+    localStorage.setItem(PROFILE_KEY, currentUser);
+    enterApp();
+  });
+  document.getElementById('loginDhanush').addEventListener('click', () => {
+    currentUser = 'Dhanush';
+    localStorage.setItem(PROFILE_KEY, currentUser);
+    enterApp();
+  });
+  document.getElementById('switchProfile').addEventListener('click', (e) => {
+    e.preventDefault();
+    localStorage.removeItem(PROFILE_KEY);
+    currentUser = null;
+    showLogin();
+  });
+
+  const savedProfile = localStorage.getItem(PROFILE_KEY);
+  if(savedProfile){
+    currentUser = savedProfile;
+    enterApp();
+  } else {
+    showLogin();
+  }
+</script>
+
+</body>
+</html>
